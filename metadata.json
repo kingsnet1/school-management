@@ -1,0 +1,6 @@
+{
+  "name": "Ghana School Management System",
+  "description": "Production-ready School Management System for Ghanaian Basic and Senior High Schools with grading, attendance, fees, report cards, and role-based access control.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
