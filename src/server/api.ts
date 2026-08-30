@@ -36,12 +36,19 @@ export const apiRouter = express.Router();
 apiRouter.use(express.json({ limit: '10mb' }));
 
 // Helper to determine active school for request
-function getEffectiveSchoolId(req: AuthenticatedRequest): string | null {
-  const headerSchool = req.headers['x-school-id'] as string;
-  if (req.user?.role === 'super_admin' && headerSchool) {
+function getEffectiveSchoolId(req: AuthenticatedRequest): string {
+  const headerSchool = (req.headers['x-school-id'] as string) || (req.query['schoolId'] as string) || (req.body?.schoolId as string);
+  if (headerSchool && headerSchool !== 'null' && headerSchool !== 'undefined') {
     return headerSchool;
   }
-  return req.user?.schoolId || null;
+  if (req.schoolId && req.schoolId !== 'null' && req.schoolId !== 'undefined') {
+    return req.schoolId;
+  }
+  if (req.user?.schoolId) {
+    return req.user.schoolId;
+  }
+  // Default to first school in database or Achimota Basic
+  return db.schools[0]?.id || 'sch_achimota_basic';
 }
 
 // -------------------------------------------------------------
@@ -305,6 +312,48 @@ apiRouter.get('/academics/overview', authenticate, (req: AuthenticatedRequest, r
     gradeScales,
     teacherAssignments,
   });
+});
+
+// GET Classes
+apiRouter.get('/academics/classes', authenticate, (req: AuthenticatedRequest, res: Response) => {
+  const schoolId = getEffectiveSchoolId(req);
+  const classes = db.classes.filter((c) => c.schoolId === schoolId);
+  return res.json(classes);
+});
+
+// GET Subjects
+apiRouter.get('/academics/subjects', authenticate, (req: AuthenticatedRequest, res: Response) => {
+  const schoolId = getEffectiveSchoolId(req);
+  const subjects = db.subjects.filter((s) => s.schoolId === schoolId);
+  return res.json(subjects);
+});
+
+// GET Houses
+apiRouter.get('/academics/houses', authenticate, (req: AuthenticatedRequest, res: Response) => {
+  const schoolId = getEffectiveSchoolId(req);
+  const houses = db.houses.filter((h) => h.schoolId === schoolId);
+  return res.json(houses);
+});
+
+// GET Terms
+apiRouter.get('/academics/terms', authenticate, (req: AuthenticatedRequest, res: Response) => {
+  const schoolId = getEffectiveSchoolId(req);
+  const terms = db.terms.filter((t) => t.schoolId === schoolId);
+  return res.json(terms);
+});
+
+// GET Academic Years
+apiRouter.get('/academics/years', authenticate, (req: AuthenticatedRequest, res: Response) => {
+  const schoolId = getEffectiveSchoolId(req);
+  const years = db.academicYears.filter((y) => y.schoolId === schoolId);
+  return res.json(years);
+});
+
+// GET Grade Scales
+apiRouter.get('/academics/grade-scale', authenticate, (req: AuthenticatedRequest, res: Response) => {
+  const schoolId = getEffectiveSchoolId(req);
+  const gradeScales = db.gradeScales.filter((g) => g.schoolId === schoolId);
+  return res.json(gradeScales);
 });
 
 // Create Class

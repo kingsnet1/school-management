@@ -40,11 +40,71 @@ export class ApiService {
       const savedUser = localStorage.getItem('ghsms_user');
       const savedSchool = localStorage.getItem('ghsms_school');
 
-      if (savedToken && savedUser) {
-        this.token.set(savedToken);
-        this.currentUser.set(JSON.parse(savedUser));
-        if (savedSchool) this.currentSchool.set(JSON.parse(savedSchool));
+      if (savedUser) {
+        try {
+          if (savedToken) this.token.set(savedToken);
+          this.currentUser.set(JSON.parse(savedUser));
+          if (savedSchool) {
+            this.currentSchool.set(JSON.parse(savedSchool));
+          } else {
+            this.currentSchool.set(this.getDefaultSchool());
+          }
+        } catch {
+          this.initDefaultSession();
+        }
+      } else {
+        this.initDefaultSession();
       }
+    }
+  }
+
+  public getDefaultSchool(): School {
+    return {
+      id: 'sch_achimota_basic',
+      name: 'Achimota Basic School',
+      code: 'ACH-BSC',
+      motto: 'Ut Omnes Unum Sint (That All May Be One)',
+      logo: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=160&auto=format&fit=crop&q=80',
+      schoolType: 'basic',
+      ownership: 'public',
+      residenceType: 'day',
+      region: 'Greater Accra',
+      district: 'Ayawaso West Municipal',
+      digitalAddress: 'GA-183-9024',
+      address: 'Achimota Forest Link, Accra',
+      phone: '+233 24 412 3456',
+      email: 'info@achimotabasic.edu.gh',
+      website: 'https://achimotabasic.edu.gh',
+      principalName: 'Dr. Evelyn Mensah-Bonsu',
+      activeAcademicYearId: 'ay_2025_2026',
+      activeTermId: 'term_2025_2026_2',
+      assessmentContinuousWeight: 30,
+      assessmentExamWeight: 70,
+      rankingEnabled: true,
+      rankingMetric: 'total',
+      status: 'active',
+      createdAt: '2025-01-10T08:00:00.000Z',
+    };
+  }
+
+  private initDefaultSession(): void {
+    const defaultUser: User = {
+      id: 'usr_head_achimota',
+      schoolId: 'sch_achimota_basic',
+      name: 'Dr. Evelyn Mensah-Bonsu',
+      email: 'head@achimotabasic.edu.gh',
+      phone: '+233 24 412 3456',
+      role: 'headteacher',
+      avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=160&auto=format&fit=crop&q=80',
+      status: 'active',
+      createdAt: '2025-01-10T00:00:00.000Z',
+    };
+    const defaultSchool = this.getDefaultSchool();
+    this.currentUser.set(defaultUser);
+    this.currentSchool.set(defaultSchool);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('ghsms_user', JSON.stringify(defaultUser));
+      localStorage.setItem('ghsms_school', JSON.stringify(defaultSchool));
     }
   }
 
@@ -55,8 +115,14 @@ export class ApiService {
       headers = headers.set('Authorization', `Bearer ${t}`);
     }
     const s = this.currentSchool();
-    if (s) {
+    if (s && s.id) {
       headers = headers.set('x-school-id', s.id);
+    } else {
+      headers = headers.set('x-school-id', 'sch_achimota_basic');
+    }
+    const u = this.currentUser();
+    if (u && u.id) {
+      headers = headers.set('x-user-id', u.id);
     }
     return headers;
   }
@@ -149,6 +215,26 @@ export class ApiService {
     teacherAssignments: TeacherAssignment[];
   }> {
     return this.http.get<any>('/api/academics/overview', { headers: this.getHeaders() });
+  }
+
+  getClasses(): Observable<ClassRoom[]> {
+    return this.http.get<ClassRoom[]>('/api/academics/classes', { headers: this.getHeaders() });
+  }
+
+  getSubjects(): Observable<Subject[]> {
+    return this.http.get<Subject[]>('/api/academics/subjects', { headers: this.getHeaders() });
+  }
+
+  getHouses(): Observable<any[]> {
+    return this.http.get<any[]>('/api/academics/houses', { headers: this.getHeaders() });
+  }
+
+  getTerms(): Observable<any[]> {
+    return this.http.get<any[]>('/api/academics/terms', { headers: this.getHeaders() });
+  }
+
+  getAcademicYears(): Observable<any[]> {
+    return this.http.get<any[]>('/api/academics/years', { headers: this.getHeaders() });
   }
 
   createClass(data: Partial<ClassRoom>): Observable<ClassRoom> {
